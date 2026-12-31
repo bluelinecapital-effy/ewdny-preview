@@ -87,7 +87,7 @@ function renderAreas() {
   if (!matches.length) {
     const message = document.createElement('p');
     message.className = 'area-empty';
-    message.textContent = 'No listed neighborhood matches. Call 718-400-0426 to confirm your address.';
+    message.textContent = 'No listed neighborhood matches. Call (516) 970-4641 to confirm your address.';
     areaResults.append(message);
   }
   areaCount.textContent = `${matches.length} ${matches.length === 1 ? 'listed area' : 'listed areas'}`;
@@ -105,7 +105,7 @@ document.querySelector('#open-areas')?.addEventListener('click', async () => {
     }).then(data => {
       neighborhoods = data;
     }).catch(() => {
-      neighborhoods = ['Queens', 'Brooklyn', 'Manhattan', 'The Bronx', 'Staten Island', 'Nassau County', 'Suffolk County', 'Fresh Meadows'];
+      neighborhoods = ['Queens', 'Nassau County', 'Manhattan'];
     });
   }
   await areaLoading;
