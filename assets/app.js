@@ -99,7 +99,7 @@ document.querySelector('#open-areas')?.addEventListener('click', async () => {
   areaSearch.focus();
   if (!areaLoading) {
     areaCount.textContent = 'Loading service areas…';
-    areaLoading = fetch('/ewdny-preview/assets/areas.json').then(response => {
+    areaLoading = fetch('/assets/areas.json').then(response => {
       if (!response.ok) throw new Error('Unable to load areas');
       return response.json();
     }).then(data => {
