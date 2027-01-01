@@ -1,4 +1,4 @@
-/* EWD NY Tracking & Attribution Layer (config-driven, zero invented IDs) */
+/* EWD NY Tracking, Attribution & Phone Sync Layer (config-driven, zero invented IDs) */
 (function () {
   'use strict';
   var CFG = window.EWDNY_CONFIG || {};
@@ -7,8 +7,14 @@
   var COOKIE_NAME = 'ewdny_attr';
   var TTL_DAYS = 90;
   var TTL_MS = TTL_DAYS * 86400 * 1000;
+  var lastClickTs = 0;
 
   window.dataLayer = window.dataLayer || [];
+
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'ewd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+  }
 
   function readCookie(name) {
     var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
@@ -73,14 +79,26 @@
   var attribution = captureAttribution();
   window.EWDNY_ATTRIBUTION = attribution;
 
+  // Keep visible phone numbers and tel: links synchronized (including CallRail swaps)
+  window.EWDNY_SYNC_PHONE = function (displayPhone, telHref) {
+    var cleanHref = telHref || ('+' + String(displayPhone).replace(/\D/g, '').replace(/^(\d{10})$/, '1$1'));
+    document.querySelectorAll('a[href^="tel:"]').forEach(function (a) {
+      a.setAttribute('href', 'tel:' + cleanHref);
+      var aria = a.getAttribute('aria-label');
+      if (aria && /\d{3}.*\d{4}/.test(aria)) {
+        a.setAttribute('aria-label', aria.replace(/\(?\d{3}\)?[-\s.]?\d{3}[-\s.]?\d{4}/g, displayPhone));
+      }
+    });
+  };
+
   var pageCtx = window.EWDNY_PAGE || { page_type: 'site' };
   window.dataLayer.push(Object.assign({
     event: 'ewdny_page_context',
+    event_id: uuid(),
     page_path: location.pathname,
     page_title: document.title
   }, pageCtx, attribution));
 
-  // Track phone_click as a MICRO-EVENT only (kept strictly separate from qualified_call & booked_job)
   function getPlacement(el) {
     if (el.closest('.mobile-cta')) return 'sticky_mobile_cta';
     if (el.closest('header')) return 'header';
@@ -93,12 +111,18 @@
     return 'body';
   }
 
+  // Stage 1 (Micro): call_click — debounced 5s to dedupe accidental double-taps, NEVER counted as a qualified lead or booked job
+  // Stages 2-5 (connected_call, qualified_lead, booked_job, job_revenue) are server-side / CallRail / CRM OCI only, deduped by call_id or job_id
   document.addEventListener('click', function (e) {
     var link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
     if (!link) return;
+    var now = Date.now();
+    if (now - lastClickTs < 5000) return; // 5-second dedupe window for rapid double-taps
+    lastClickTs = now;
     var payload = {
-      event: 'phone_click',
-      conversion_tier: 'micro',
+      event: 'call_click',
+      event_id: uuid(),
+      conversion_stage: 'call_click',
       is_qualified_conversion: false,
       phone_number: (link.getAttribute('href') || '').replace(/^tel:/, ''),
       click_placement: getPlacement(link),
@@ -117,7 +141,7 @@
     };
     window.dataLayer.push(payload);
     if (typeof window.gtag === 'function') {
-      window.gtag('event', 'phone_click', payload);
+      window.gtag('event', 'call_click', payload);
     }
   });
 

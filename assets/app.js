@@ -71,7 +71,7 @@ const dialog = document.querySelector('#areas-dialog');
 const areaSearch = document.querySelector('#area-search');
 const areaResults = document.querySelector('#area-results');
 const areaCount = document.querySelector('#area-count');
-let neighborhoods = ['Queens', 'Nassau County', 'Manhattan'];
+let neighborhoods = [];
 let areaLoading;
 let scrollBeforeDialog = 0;
 function renderAreas() {
@@ -105,7 +105,7 @@ document.querySelector('#open-areas')?.addEventListener('click', async () => {
     }).then(data => {
       neighborhoods = data;
     }).catch(() => {
-      neighborhoods = ['Queens', 'Nassau County', 'Manhattan'];
+      neighborhoods = ['Queens', 'Brooklyn', 'Manhattan', 'The Bronx', 'Staten Island', 'Nassau County', 'Suffolk County', 'Fresh Meadows'];
     });
   }
   await areaLoading;
